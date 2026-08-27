@@ -1,3 +1,4 @@
+__version__ = "0.3.0"
 import argparse
 import datetime as dt
 import json
@@ -23,6 +24,7 @@ def analyze(values):
 def main():
     parser=argparse.ArgumentParser(description='Inspect one authorized TLS endpoint without scanning.')
     parser.add_argument('host',nargs='?'); parser.add_argument('--port',default='443'); parser.add_argument('--allow-private',action='store_true',help='allow private/reserved lab addresses explicitly'); parser.add_argument('--web',action='store_true'); parser.add_argument('--listen-port',type=int,default=8081)
+    parser.add_argument('--version',action='version',version=__version__)
     args=parser.parse_args()
     if args.web: serve('TLS Certificate Inspector',[('host','Hostname','text','example.com'),('port','Port','number','443')],analyze,args.listen_port)
     elif args.host: print(json.dumps(analyze({'host':args.host,'port':args.port,'_allow_private':'1' if args.allow_private else '0'}),indent=2,default=str))

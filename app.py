@@ -1,21 +1,18 @@
 import argparse
 import datetime as dt
 import json
-import socket
 import ssl
 from common import serve
-from security_utils import assert_public_resolution, validate_host
+from security_utils import connect_tls, validate_host
 
 def analyze(values):
     try:
         allow_private = values.get('_allow_private') == '1'; host = validate_host(values.get('host',''), allow_private=allow_private); port = int(values.get('port','443'))
-        if not allow_private: assert_public_resolution(host)
     except (ValueError, TypeError) as exc: return {'error': str(exc) if str(exc) else 'port must be an integer'}
     if not 1 <= port <= 65535: return {'error':'port must be between 1 and 65535'}
     context = ssl.create_default_context(); context.check_hostname = True; context.verify_mode = ssl.CERT_REQUIRED
     try:
-        with socket.create_connection((host,port),timeout=8) as raw:
-            with context.wrap_socket(raw,server_hostname=host) as tls:
+        with connect_tls(host, port, context, timeout=8, allow_private=allow_private) as tls:
                 cert=tls.getpeercert(); not_after=cert.get('notAfter',''); expiry=dt.datetime.strptime(not_after,'%b %d %H:%M:%S %Y %Z') if not_after else None
                 days=(expiry-dt.datetime.utcnow()).days if expiry else None
                 subject={k:v for part in cert.get('subject',()) for k,v in part}; issuer={k:v for part in cert.get('issuer',()) for k,v in part}
